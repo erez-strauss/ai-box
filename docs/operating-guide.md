@@ -137,17 +137,18 @@ That directory is fully writable, so keep it in git and push often.
     anthropic.env                API key, mode 0600 (only for -a envfile; you
                                  create this by hand, install.sh does not seed
                                  it with a placeholder any more)
-~/.local/share/ai-box/       per-image persistent state, mode 0700
-    ai-ubuntu_26.04/
+~/.local/share/ai-box/       per-distro persistent state, mode 0700
+    ubuntu/
         claude/                  -> /home/dev/.claude   (CLAUDE_CONFIG_DIR: .claude.json,
                                  credentials, sessions, settings, backups)
-        ccache/                  -> /home/dev/.cache/ccache
-    ai-fedora_44/            same, kept separate on purpose
+    fedora/                  same, kept separate on purpose
+    rocky/                   same
 ~/src/ai-box-v2.4.0/     this package (Dockerfiles, scripts, docs)
 ```
 
-State is keyed by image reference, so the Ubuntu and Fedora boxes never share a ccache,
-and a base-OS upgrade starts with a clean one. Run:
+State is keyed by distro, so the Ubuntu and Fedora boxes never share a login or settings,
+while a new tag of the same image (a distro upgrade, a rollback tag) keeps its login.
+Compiler caches live in the project directory, not here. Run:
 
 ```bash
 scripts/install.sh
@@ -182,7 +183,7 @@ docker build -f docker-ubuntu/Dockerfile.ai-ubuntu \
   --build-arg GCC_DEFAULT=15 --build-arg CLAUDE_CHANNEL=stable \
   -t ai-ubuntu:26.04 .
 
-docker build -f docker-fedora/Dockerfile.ai-fedora44 \
+docker build -f docker-fedora/Dockerfile.ai-fedora \
   --build-arg UID="$(id -u)" --build-arg GID="$(id -g)" \
   --build-arg CLAUDE_CHANNEL=stable \
   -t ai-fedora:45 .
@@ -432,14 +433,20 @@ package rather than in `linux-tools-common`.
 
 **Host-level work (DPDK, perf):** `ai-box --host-net` is the second opt-in relaxation.
 It adds `--network host`, `--pid=host`, `--security-opt seccomp=unconfined`, a bind
-mount of `/dev/hugepages`, `--ulimit memlock=-1:-1`, and the capabilities
-`SYS_RESOURCE`, `IPC_LOCK`, `SYS_ADMIN` and `PERFMON`. `--cap-drop=ALL`,
+mount of `/dev/hugepages`, `--ulimit memlock=-1:-1`, the capabilities
+`SYS_RESOURCE`, `IPC_LOCK`, `SYS_ADMIN`, `PERFMON`, `NET_ADMIN` and `SYS_RAWIO`, and the
+VFIO devices: `/dev/vfio/vfio` plus every IOMMU group present under `/dev/vfio`. `--cap-drop=ALL`,
 `no-new-privileges` and the non-root `--user` still apply. This gives the container the
 host's network stack and a view of every host process, and `SYS_ADMIN` is a broad
 capability, so treat a `--host-net` session as running with far weaker isolation than
 the default. It cannot be combined with `-N`, and it is honoured only before `--`, so
-`ai-box -- app --host-net` passes the flag to `app`. Device passthrough
-(`/dev/vfio/*`) is not included.
+`ai-box -- app --host-net` passes the flag to `app`.
+
+Narrow the VFIO groups to the NIC a session needs with `AI_BOX_VFIO_GROUPS="29"`, or turn
+them off with `AI_BOX_VFIO_GROUPS=none`. A named group that does not exist is an error,
+not a silent omission. The device nodes keep their host owner, and the container runs as
+you with no `DAC_OVERRIDE`, so the host has to let your user open them first, as for any
+non-root DPDK application (for example `sudo chown "$USER" /dev/vfio/29`).
 
 ---
 

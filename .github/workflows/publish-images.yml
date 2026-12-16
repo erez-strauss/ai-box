@@ -25,8 +25,8 @@ jobs:
       matrix:
         include:
           - {image: ubuntu, repo: ai-ubuntu, dockerfile: docker-ubuntu/Dockerfile.ai-ubuntu}
-          - {image: fedora, repo: ai-fedora, dockerfile: docker-fedora/Dockerfile.ai-fedora44}
-          - {image: rocky,  repo: ai-rocky,  dockerfile: docker-rocky/Dockerfile.ai-rocky10}
+          - {image: fedora, repo: ai-fedora, dockerfile: docker-fedora/Dockerfile.ai-fedora}
+          - {image: rocky,  repo: ai-rocky,  dockerfile: docker-rocky/Dockerfile.ai-rocky}
     steps:
       - uses: actions/checkout@v7
       - name: Free disk space

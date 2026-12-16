@@ -22,8 +22,32 @@ is "image_ref fedora" "$(image_ref fedora)" "$FEDORA_IMAGE"
 is "image_ref rocky"  "$(image_ref rocky)"  "$ROCKY_IMAGE"
 is "image_ref passes a full reference through" "$(image_ref 'foo/bar:1')" 'foo/bar:1'
 
-is "prefers the current location once it exists" "$(state_dir ai-fedora:44)" \
-   "$AI_BOX_STATE/ai-fedora_44"
+# state_dir: the built-in images are keyed by distro, whatever the tag, so a
+# distro bump or a rollback tag does not cost a login.
+is "state by distro key"          "$(state_dir fedora)"                  "$AI_BOX_STATE/fedora"
+is "state for the default ref"    "$(state_dir "$FEDORA_IMAGE")"         "$AI_BOX_STATE/fedora"
+is "state for an older tag"       "$(state_dir ai-fedora:44)"            "$AI_BOX_STATE/fedora"
+is "state for a rollback tag"     "$(state_dir ai-ubuntu:26.04-prev)"    "$AI_BOX_STATE/ubuntu"
+is "state for rocky"              "$(state_dir ai-rocky:10-cc2.1.211)"   "$AI_BOX_STATE/rocky"
+is "a custom ref keeps its own"   "$(state_dir foo/bar:1)"               "$AI_BOX_STATE/foo_bar_1"
+is "a lookalike is not fedora"    "$(state_dir ai-fedora-custom:1)"      "$AI_BOX_STATE/ai-fedora-custom_1"
+is "registry port is not a tag"   "$(_repo_of reg.io:5000/x)"            'reg.io:5000/x'
+is "tag stripped"                 "$(_repo_of reg.io:5000/x:2)"          'reg.io:5000/x'
+
+# migrate_versioned_state: the newest per-tag login is copied once, never over
+# a login the distro directory already has.
+mkdir -p "$AI_BOX_STATE/ai-fedora_44/claude" "$AI_BOX_STATE/ai-fedora_45/claude"
+echo old > "$AI_BOX_STATE/ai-fedora_44/claude/.credentials.json"
+echo new > "$AI_BOX_STATE/ai-fedora_45/claude/.credentials.json"
+touch -d '2 days ago' "$AI_BOX_STATE/ai-fedora_44/claude"
+migrate_versioned_state fedora 2>/dev/null
+is "migration takes the newest"   "$(cat "$AI_BOX_STATE/fedora/claude/.credentials.json")" 'new'
+is "migration leaves the old one" "$(cat "$AI_BOX_STATE/ai-fedora_45/claude/.credentials.json")" 'new'
+echo mine > "$AI_BOX_STATE/fedora/claude/.credentials.json"
+migrate_versioned_state fedora 2>/dev/null
+is "migration never overwrites"   "$(cat "$AI_BOX_STATE/fedora/claude/.credentials.json")" 'mine'
+migrate_versioned_state ubuntu 2>/dev/null
+is "nothing to migrate is quiet"  "$([[ -e "$AI_BOX_STATE/ubuntu" ]] && echo yes || echo no)" 'no'
 
 # resolve_key_profile precedence
 proj="$HOME/proj"; mkdir -p "$proj" "$AI_KEYS_DIR/projects"

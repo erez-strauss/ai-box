@@ -214,9 +214,21 @@ DPDK and perf work need hugepages, locked memory, the host's network and PID nam
 and capabilities the default path drops. These are granted only with `--host-net`; the
 default argv is byte-identical to 2.3.11, so `verify-isolation.sh` asserts against an
 unchanged command. `--cap-drop=ALL`, `no-new-privileges` and the non-root user stay even in
-this mode, and the extra flags are listed in one block in `scripts/ai-box`. VFIO device
-passthrough is deliberately not part of it; adding a device is a separate decision.
+this mode, and the extra flags are listed in one block in `scripts/ai-box`. It also passes
+the VFIO container device and the IOMMU groups the host has bound to vfio, and adds
+`NET_ADMIN` and `SYS_RAWIO`, so a DPDK application can drive a NIC from inside the box.
+`AI_BOX_VFIO_GROUPS` narrows the groups to the ones a session actually needs.
 
+### D13. Versions live in tags and `OS_TAG`, never in names that hold state
+
+State directories are keyed by distro (`ubuntu`, `fedora`, `rocky`), and the Dockerfiles
+carry no version in their file names. The distro version appears in `OS_TAG` and in the
+image tag, and nowhere that would have to be renamed when it changes. Keying state by
+tag cost a login on every distro bump and every rollback tag, and the Fedora 45 move
+showed how easily a versioned name drifts from what it describes. The one-time copy from
+the old per-tag directories lives in `migrate_versioned_state`.
+
+## Open work
 
 Roughly in the order it should be done.
 

@@ -1,33 +1,29 @@
 # syntax=docker/dockerfile:1.7
 # ============================================================================
-# Dockerfile.ai-rocky10
+# Dockerfile.ai-fedora
 #
-# Rocky Linux 10 + the newest compilers RHEL 10 offers + Claude Code.
+# Fedora 45 + the current Fedora development stack (GCC, Clang/LLVM, CMake,
+# Ninja, sanitizers, perf, mold) + Claude Code.
 #
-# Why this image exists: Fedora gives you the newest compilers, Ubuntu LTS
-# gives you a common desktop target, and neither resembles a RHEL production
-# host. If what you deploy onto is RHEL or Rocky, build against this one.
+# Use this image when you want the newest compilers -- Fedora tracks GCC and
+# LLVM far more aggressively than Ubuntu LTS, so this is the image for C++23/26
+# feature work, modules, and reflection experiments.
 #
-# The compiler story here is different from the other two images, and it is the
-# thing to understand before using it. RHEL 10 pins a conservative system GCC
-# for the life of the release, and ships newer compilers as *Software
-# Collections* under /opt/rh, which normally require `scl enable`. That does not
-# suit a container: it would mean every command needed a wrapper. So this image
-# resolves the toolset at build time and puts its bin/ and lib64/ directly on
-# PATH and LD_LIBRARY_PATH, which is what `scl enable` does anyway. `gcc` is
-# then the toolset's GCC, with no ceremony.
+# Same isolation contract as Dockerfile.ai-ubuntu:
+#   * unprivileged user, UID/GID matched to the caller
+#   * no sudo, no run-time package installs
+#   * no secrets in any layer
 #
-# Toolset availability moves between minor releases, so the version is probed
-# rather than assumed: GCC_TOOLSET/LLVM_TOOLSET default to "latest", and the
-# build picks the highest that dnf can actually resolve. This follows the
-# project's rule of feature-probing over version-guessing -- a hardcoded
-# gcc-toolset-15 would break the day Rocky ships 16.
-#
-# Build:
-#   scripts/build.sh rocky
+# Build (context is the PACKAGE ROOT, not this directory -- shared/ is COPYed in):
+#   cd <package root>
+#   docker build -f docker-fedora/Dockerfile.ai-fedora \
+#       --build-arg UID=$(id -u) --build-arg GID=$(id -g) \
+#       -t ai-fedora:45 .
+#   or simply: scripts/build.sh fedora
 # ============================================================================
-ARG OS_TAG=10
-ARG BASE_IMAGE=rockylinux/rockylinux:${OS_TAG}
+
+ARG OS_TAG=45
+ARG BASE_IMAGE=fedora:${OS_TAG}
 FROM ${BASE_IMAGE}
 
 # Re-declared after FROM: ARGs used before FROM are otherwise out of scope
@@ -55,104 +51,56 @@ ENV LANG=C.UTF-8 \
     TZ=${TZ}
 
 # ---- toolchain -------------------------------------------------------------
-# Toolset versions to try, highest first. "latest" means: install the first one
-# dnf can resolve. Override with --build-arg GCC_TOOLSET=15 to pin.
-ARG GCC_TOOLSET=latest
-ARG LLVM_TOOLSET=latest
-ARG GCC_TOOLSET_CANDIDATES="16 15 14"
-ARG LLVM_TOOLSET_CANDIDATES="21 20 19"
-
-# EPEL carries the convenience packages RHEL itself does not (jq, ripgrep,
-# fd-find, mold). CRB (CodeReady Builder) carries -devel packages that several
-# of them need. Both are standard on Rocky and neither is third-party.
+# Two groups, deliberately:
+#
+#   REQUIRED  the image is useless without these, so a missing one must fail
+#             the build loudly.
+#   OPTIONAL  convenience libraries. Installed with --skip-unavailable, because
+#             Fedora renames and retires leaf packages between releases and one
+#             dead name should not break the whole image. (It did: F44 dropped
+#             catch-devel for catch2-devel and never had benchmark-devel, whose
+#             real name is google-benchmark-devel.)
+#
+# --setopt=install_weak_deps=False keeps the image lean; add packages here
+# rather than installing them inside a running container.
 RUN set -eux; \
     echo "update-stamp: ${UPDATE_STAMP}"; \
     if [ "${OS_UPDATES}" = "1" ]; then \
         dnf -y --setopt=install_weak_deps=False --nodocs upgrade; \
     fi; \
-    dnf -y --setopt=install_weak_deps=False --nodocs install dnf-plugins-core epel-release; \
-    dnf config-manager --set-enabled crb || dnf config-manager --enable crb || true; \
     dnf -y --setopt=install_weak_deps=False --nodocs install \
-        gcc gcc-c++ make cmake ninja-build ccache \
-        glibc-static libstdc++-static \
+        gcc gcc-c++ gcc-gdb-plugin libstdc++-devel libstdc++-static \
+        glibc-static \
+        clang clang-tools-extra llvm llvm-devel lld lldb compiler-rt \
+        libasan libubsan libtsan liblsan \
+        cmake ninja-build make ccache mold autoconf automake libtool \
         gdb valgrind strace ltrace \
-        git openssh-clients \
+        git git-lfs openssh-clients \
         python3 python3-pip python3-devel \
         pkgconf-pkg-config file which findutils diffutils patch \
         tar gzip bzip2 xz zip unzip \
-        procps-ng psmisc util-linux hostname iputils \
-        less bash-completion \
+        procps-ng psmisc util-linux hostname iputils time \
+        jq tree less nano vim-minimal bash-completion \
         ca-certificates curl wget gnupg2 \
-        openssl-devel zlib-devel libcurl-devel libuuid-devel; \
+        openssl-devel zlib-devel libcurl-devel libuuid-devel \
+        lua \
+        gh \
+        wireshark-cli wireshark wireshark-devel ; \
     dnf clean all; \
     rm -rf /var/cache/dnf
 
-# GCC and LLVM toolsets, probed rather than assumed.
+# Optional extras. --skip-unavailable means a retired or renamed package logs a
+# note instead of failing the build; the required set above still fails hard.
 RUN set -eux; \
-    pick() { \
-        _prefix="$1"; _pin="$2"; shift 2; \
-        if [ "${_pin}" != latest ]; then echo "${_pin}"; return 0; fi; \
-        for _v in "$@"; do \
-            if dnf -q info "${_prefix}-${_v}-gcc" >/dev/null 2>&1 \
-            || dnf -q info "${_prefix}-${_v}-clang" >/dev/null 2>&1; then \
-                echo "${_v}"; return 0; \
-            fi; \
-        done; \
-        return 1; \
-    }; \
-    GT="$(pick gcc-toolset "${GCC_TOOLSET}" ${GCC_TOOLSET_CANDIDATES})" \
-        || { echo "FATAL: no gcc-toolset among ${GCC_TOOLSET_CANDIDATES}" >&2; exit 1; }; \
-    LT="$(pick llvm-toolset "${LLVM_TOOLSET}" ${LLVM_TOOLSET_CANDIDATES})" || LT=""; \
-    echo "selected: gcc-toolset-${GT}${LT:+, llvm-toolset-${LT}}"; \
-    dnf -y --setopt=install_weak_deps=False --nodocs install \
-        "gcc-toolset-${GT}" "gcc-toolset-${GT}-gcc-c++" "gcc-toolset-${GT}-gdb" \
-        "gcc-toolset-${GT}-annobin-plugin-gcc" || \
-    dnf -y --setopt=install_weak_deps=False --nodocs install \
-        "gcc-toolset-${GT}" "gcc-toolset-${GT}-gcc-c++"; \
-    if [ -n "${LT}" ]; then \
-        dnf -y --setopt=install_weak_deps=False --nodocs --skip-unavailable install \
-            "llvm-toolset-${LT}" "llvm-toolset-${LT}-clang-tools-extra" \
-            "llvm-toolset-${LT}-lld" "llvm-toolset-${LT}-lldb" || true; \
-    fi; \
-    if [ -z "${LT}" ]; then \
-        echo "no llvm-toolset resolvable; trying the base repositories for clang"; \
-        dnf -y --setopt=install_weak_deps=False --nodocs install \
-            clang clang-tools-extra lld llvm \
-        || dnf -y --setopt=install_weak_deps=False --nodocs --skip-unavailable install \
-            clang clang-tools-extra lld lldb llvm libasan libubsan libtsan \
-        || echo "note: no clang available on this release; the image ships GCC only"; \
-    fi; \
-    dnf -y --setopt=install_weak_deps=False --nodocs --skip-unavailable install \
-        libasan libubsan libtsan || true; \
-    printf '%s\n' "${GT}" > /etc/ai-box-gcc-toolset; \
-    printf '%s\n' "${LT}" > /etc/ai-box-llvm-toolset; \
-    dnf clean all; \
-    rm -rf /var/cache/dnf
-
-# Put the toolsets on PATH permanently, which is what `scl enable` does at
-# runtime. Doing it here means no wrapper around every command, and it is why
-# `gcc` in this image is the toolset's GCC and not RHEL's conservative system
-# one. LD_LIBRARY_PATH matters: the toolset links against its own libstdc++.
-RUN set -eux; \
-    GT="$(cat /etc/ai-box-gcc-toolset)"; \
-    LT="$(cat /etc/ai-box-llvm-toolset)"; \
-    ln -sfn "/opt/rh/gcc-toolset-${GT}/root/usr" /opt/rh/toolset; \
-    if [ -n "${LT}" ] && [ -d "/opt/rh/llvm-toolset-${LT}/root/usr" ]; then \
-        ln -sfn "/opt/rh/llvm-toolset-${LT}/root/usr" /opt/rh/toolset-llvm; \
-    else \
-        install -d /opt/rh/toolset-llvm/bin; \
-    fi; \
-    test -x /opt/rh/toolset/bin/gcc; \
-    "/opt/rh/toolset/bin/gcc" --version | head -1
-
-# Optional extras, same required/optional split as the other images.
-RUN set -eux; \
-    OPTIONAL="mold jq ripgrep fd-find tree vim-minimal git-lfs \
-              boost-devel fmt-devel gtest-devel gmock-devel perf \
-              catch2-devel google-benchmark-devel \
-              ShellCheck cppcheck lcov gcovr elfutils elfutils-devel \
+    OPTIONAL="libcxx libcxx-devel libcxxabi libcxxabi-devel \
+              perf ripgrep fd-find \
+              boost-devel fmt-devel \
+              catch2-devel gtest-devel gmock-devel google-benchmark-devel \
+              zlib-static zlib-ng-compat-static openssl-static libcxx-static \
+              musl-gcc musl-libc-static \
+              ShellCheck cppcheck lcov gcovr iwyu elfutils elfutils-devel \
               json-devel eigen3-devel doxygen graphviz \
-              binutils patchelf"; \
+              strace ltrace binutils patchelf"; \
     dnf -y --setopt=install_weak_deps=False --nodocs --skip-unavailable install ${OPTIONAL} \
         || for p in ${OPTIONAL}; do \
                dnf -y --setopt=install_weak_deps=False --nodocs install "$p" \
@@ -163,7 +111,7 @@ RUN set -eux; \
 
 # ---- Python development environment ----------------------------------------
 # Kept identical to the Ubuntu image on purpose (hard rule 10): same path, same
-# ARG names, same tools. Fedora 44 also enforces PEP 668, so `pip install` into
+# ARG names, same tools. Fedora 45 also enforces PEP 668, so `pip install` into
 # the system interpreter is refused. Rather than fight that with
 # --break-system-packages, the image provides a first-class virtualenv at
 # /opt/venv that is first on PATH ahead of /usr/bin and owned by the
@@ -197,17 +145,10 @@ RUN set -eux; \
     "${VIRTUAL_ENV}/bin/python" -c 'import numpy, pandas, jinja2; \
 print("numpy", numpy.__version__, "pandas", pandas.__version__, "jinja2", jinja2.__version__)' 
 
-# Fail now, not at first use, if a package installed but produced no binary.
-#
-# Two things are specific to this image. First, the toolset compilers are
-# reached by absolute path here rather than through PATH: the ENV block that
-# puts /opt/rh/toolset/bin on PATH comes later in the file, so at this point
-# `gcc` would still resolve to RHEL's older system compiler and the check would
-# be testing the wrong thing. Second, clang is optional -- llvm-toolset is
-# installed with --skip-unavailable, so its absence is a documented outcome
-# rather than a failure.
+# Fail now, not at first use, if --skip-unavailable quietly dropped something
+# that matters, or if a required package installed but produced no binary.
 RUN set -eux; \
-    for t in cmake ninja ccache git python3 gdb; do \
+    for t in gcc g++ clang clang++ cmake ninja ccache git python3 gdb; do \
         command -v "$t" >/dev/null || { echo "FATAL: $t missing after install" >&2; exit 1; }; \
     done; \
     for t in readelf objdump nm; do \
@@ -217,8 +158,6 @@ RUN set -eux; \
     for t in python pip ruff mypy pytest uv; do \
         [ -x "${VIRTUAL_ENV}/bin/$t" ] || { echo "FATAL: venv tool $t missing" >&2; exit 1; }; \
     done; \
-    test -x /opt/rh/toolset/bin/gcc || { echo "FATAL: no toolset gcc" >&2; exit 1; }; \
-    test -x /opt/rh/toolset/bin/g++ || { echo "FATAL: no toolset g++" >&2; exit 1; }; \
     printf 'int main(){return 0;}\n' > /tmp/t.cpp; \
     # Static linking must work, not merely be intended: the runtime archives
     # (libc.a, libm.a, libstdc++.a) come from separate packages on rpm distros
@@ -227,17 +166,8 @@ RUN set -eux; \
     g++ -std=c++17 -static /tmp/tstatic.cpp -o /tmp/tstatic; \
     /tmp/tstatic; \
     rm -f /tmp/tstatic.cpp /tmp/tstatic; \
-    /opt/rh/toolset/bin/g++ -std=c++23 /tmp/t.cpp -o /tmp/t.gcc; \
-    /opt/rh/toolset/bin/gcc --version | head -1; \
-    if [ -x /opt/rh/toolset-llvm/bin/clang++ ]; then \
-        /opt/rh/toolset-llvm/bin/clang++ -std=c++23 /tmp/t.cpp -o /tmp/t.clang; \
-        /opt/rh/toolset-llvm/bin/clang++ --version | head -1; \
-    elif command -v clang++ >/dev/null 2>&1; then \
-        clang++ -std=c++23 /tmp/t.cpp -o /tmp/t.clang; \
-        clang++ --version | head -1; \
-    else \
-        echo "note: this image has no clang (llvm-toolset unavailable on this release)"; \
-    fi; \
+    g++   -std=c++23 /tmp/t.cpp -o /tmp/t.gcc; \
+    clang++ -std=c++23 /tmp/t.cpp -o /tmp/t.clang; \
     "${VIRTUAL_ENV}/bin/python" -c 'import sys; assert sys.version_info >= (3, 12), sys.version'; \
     rm -f /tmp/t.cpp /tmp/t.gcc /tmp/t.clang
 
@@ -316,6 +246,10 @@ RUN set -eux; \
         /opt/toolchains; \
     chown -R "${UID}:${GID}" "${VIRTUAL_ENV}"; \
     if [ -d "${UV_PYTHON_INSTALL_DIR}" ]; then chown -R "${UID}:${GID}" "${UV_PYTHON_INSTALL_DIR}"; fi; \
+    # Emptying /etc/sudoers.d removes the configuration and leaves the setuid
+    # binary, which is what hard rule 2 forbids. The Fedora base ships sudo and
+    # nothing requires it, so remove the package. Verified by an isolation run:
+    # `sudo absent` FAILed on Fedora while Ubuntu and Rocky passed.
     rm -f /etc/sudoers.d/* 2>/dev/null || true; \
     dnf -y remove sudo 2>/dev/null || rpm -e --nodeps sudo 2>/dev/null || true; \
     dnf clean all 2>/dev/null || true
@@ -345,7 +279,7 @@ RUN set -eux; \
 #
 # This must come after every build step that writes to ~/.cache, because from here on
 # ~/.cache resolves into a directory that does not exist until a workspace is mounted.
-ARG CACHE_KEY=rocky
+ARG CACHE_KEY=fedora
 RUN set -eux; \
     rm -rf "/home/${USERNAME}/.cache"; \
     ln -s "/workspace/.cache-${CACHE_KEY}" "/home/${USERNAME}/.cache"
@@ -358,8 +292,7 @@ ENV HOME=/home/${USERNAME} \
     CMAKE_GENERATOR=Ninja \
     CMAKE_C_COMPILER_LAUNCHER=ccache \
     CMAKE_CXX_COMPILER_LAUNCHER=ccache \
-    PATH=/usr/lib64/ccache:/home/${USERNAME}/.local/bin:/opt/venv/bin:/opt/toolchains/bin:/opt/rh/toolset/bin:/opt/rh/toolset-llvm/bin:/usr/bin:/usr/local/bin:/bin \
-    LD_LIBRARY_PATH=/opt/rh/toolset/lib64 \
+    PATH=/usr/lib64/ccache:/home/${USERNAME}/.local/bin:/opt/venv/bin:/opt/toolchains/bin:/usr/bin:/usr/local/bin:/bin \
     TERM=xterm-256color \
     GROK_HOME=/home/${USERNAME}/.claude/agents/grok \
     GEMINI_CLI_HOME=/home/${USERNAME}/.claude/agents/gemini \
@@ -435,9 +368,9 @@ VOLUME /home/${USERNAME}/.claude
 ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]
 CMD ["/bin/bash", "-l"]
 
-LABEL org.opencontainers.image.title="ai-rocky" \
-      org.opencontainers.image.description="Rocky Linux 10 dev toolchain + Claude Code, unprivileged, no host access" \
-      org.opencontainers.image.base.name="docker.io/rockylinux/rockylinux:10"
+LABEL org.opencontainers.image.title="ai-fedora" \
+      org.opencontainers.image.description="Fedora ${OS_TAG} dev toolchain + Claude Code, unprivileged, no host access" \
+      org.opencontainers.image.base.name="docker.io/library/fedora:${OS_TAG}"
 
 # image.source is what links a published package to its repository on GHCR:
 # without it the package page has no README, licence or provenance.

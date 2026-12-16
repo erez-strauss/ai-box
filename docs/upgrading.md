@@ -198,29 +198,25 @@ docker build -f docker-ubuntu/Dockerfile.ai-ubuntu \
   --build-arg UID=$(id -u) --build-arg GID=$(id -g) \
   -t ai-ubuntu:28.04 .
 
-# next Fedora: set OS_TAG in docker-fedora/Dockerfile.ai-fedora44 (ARG OS_TAG=46)
+# next Fedora: set OS_TAG in docker-fedora/Dockerfile.ai-fedora (ARG OS_TAG=46)
 AI_BOX_FEDORA_IMAGE=ai-fedora:46 scripts/build.sh fedora
 ```
 
 Keep the old image around until the new one has built your project cleanly.
 
-### Migrating state when the image tag changes
+### State when the image tag changes
 
-State directories are keyed by image reference, so `ai-ubuntu:26.04` gets
-`~/.local/share/ai-box/ai-ubuntu_26.04/` and knows nothing about the old
-`ai-ubuntu_24.04/`. For ccache that is exactly right: a different compiler should
-start with a cold cache rather than reusing objects built by another one.
+Since 2.4.0 the state of the three built-in images is keyed by distro, not by tag:
+`~/.local/share/ai-box/ubuntu/`, `fedora/` and `rocky/`. Every tag of an image shares
+it, including a new distro release (`ai-fedora:46`) and the rollback tags
+(`ai-fedora:45-prev`, `...-cc2.1.211`), so none of those asks you to log in again.
+Caches are unaffected; they live in the project directory.
 
-Your login is a different matter. Carry it across rather than re-authorizing:
-
-```bash
-OLD=~/.local/share/ai-box/ai-ubuntu_24.04
-NEW=~/.local/share/ai-box/ai-ubuntu_26.04
-mkdir -p "$NEW"
-cp -a "$OLD/claude" "$NEW/"        # config, credentials, sessions, settings
-```
-
-Copy the `claude` directory only. Leave `ccache` behind and let it rebuild.
+Before 2.4.0 the directories were named after the tag (`ai-fedora_44/`). The first run
+of 2.4.0 copies the newest of those `claude/` directories into the distro directory,
+once, and says so; the old directories are left in place and can be deleted when you
+are satisfied. An image given by a full reference that is not one of the three
+(`-i myreg/custom:1`) still gets a directory of its own, named after the reference.
 
 ---
 

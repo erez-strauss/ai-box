@@ -47,8 +47,9 @@ usage: ai-box [-i ubuntu|fedora|rocky|REF] [-p DIR] [-a MODE] [-k PROFILE|PATH]
   -N  container network        (e.g. none, or an allowlisted proxy network)
   -d  debug mode: add SYS_PTRACE + unconfined seccomp for gdb/valgrind
   --host-net  host-level mode for DPDK/perf work: host network and PID
-      namespace, /dev/hugepages, unlimited memlock, unconfined seccomp, and
-      SYS_RESOURCE, IPC_LOCK, SYS_ADMIN, PERFMON. Weakens the sandbox
+      namespace, /dev/hugepages, unlimited memlock, unconfined seccomp, the
+      VFIO devices (AI_BOX_VFIO_GROUPS narrows them), and SYS_RESOURCE,
+      IPC_LOCK, SYS_ADMIN, PERFMON, NET_ADMIN, SYS_RAWIO. Weakens the sandbox
       substantially; opt-in only, never combine with -N.
   -u  self-update mode: persist ~/.local/{bin,share/claude} so `claude update`
       survives container restarts without an image rebuild
@@ -71,7 +72,7 @@ examples:
 
 environment: AI_BOX_MEMORY AI_BOX_CPUS AI_BOX_STATE AI_BOX_CONFIG
              AI_BOX_PASS_ENTRY AI_BOX_PASS_KIND AI_BOX_DEFAULT_IMAGE
-             AI_BOX_ENGINE AI_BOX_REGISTRY
+             AI_BOX_ENGINE AI_BOX_REGISTRY AI_BOX_VFIO_GROUPS
 USAGE
     printf '\ninstalled:\n'
     printf '  command   %s\n' "$(where_am_i "$0")"
@@ -200,6 +201,7 @@ unset _sensitive
 assert_profile_file_sane "$PROJECT_DIR"
 
 STATE="$(state_dir "$IMAGE")"
+migrate_versioned_state "$(state_name "$IMAGE")"
 mkdir -p "$STATE/claude" "$STATE/local-bin" "$STATE/local-share-claude"
 # Only the directories, never -R: this used to walk a ccache holding hundreds of
 # thousands of files on every launch, which cost seconds per start.
@@ -311,8 +313,34 @@ if (( HOST_NET )); then
         --cap-add=IPC_LOCK
         --cap-add=SYS_ADMIN
         --cap-add=PERFMON
+        --cap-add=NET_ADMIN
+        --cap-add=SYS_RAWIO
         --ulimit memlock=-1:-1
     )
+    # VFIO for DPDK: the container device plus the IOMMU groups bound to vfio.
+    # Every group present by default; AI_BOX_VFIO_GROUPS="29 30" narrows it and
+    # "none" turns it off. Device nodes keep their host owner, so the host must
+    # already let this user open them (the usual non-root DPDK setup).
+    _vfio_groups="${AI_BOX_VFIO_GROUPS:-}"
+    if [[ "$_vfio_groups" != none && -e /dev/vfio/vfio ]]; then
+        RUN_ARGS+=( --device /dev/vfio/vfio )
+        if [[ -z "$_vfio_groups" ]]; then
+            for _g in /dev/vfio/*; do
+                if [[ "$_g" != /dev/vfio/vfio && -e "$_g" ]]; then
+                    _vfio_groups+=" ${_g##*/}"
+                fi
+            done
+        fi
+        for _g in $_vfio_groups; do
+            if [[ ! "$_g" =~ ^(noiommu-)?[0-9]+$ || ! -e "/dev/vfio/$_g" ]]; then
+                die "AI_BOX_VFIO_GROUPS: no such VFIO group: $_g (see ls /dev/vfio)"
+            fi
+            RUN_ARGS+=( --device "/dev/vfio/$_g" )
+        done
+    elif [[ -n "$_vfio_groups" && "$_vfio_groups" != none ]]; then
+        die "AI_BOX_VFIO_GROUPS is set but /dev/vfio/vfio does not exist; is vfio-pci loaded?"
+    fi
+    unset _vfio_groups _g
 fi
 
 if (( SELF_UPDATE )); then

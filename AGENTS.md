@@ -82,8 +82,8 @@ otherwise works.
    `~/.local`). A directory the README calls unreachable must not be mountable by hand.
 4. **Never remove `--cap-drop=ALL`, `--security-opt no-new-privileges`, or the non-root
    `--user`** from the default run path. `-d` (debug) and `--host-net`
-   (DPDK/perf: host network and PID namespace, hugepages, memlock, a short capability
-   list) are the sanctioned relaxations, and both must stay opt-in.
+   (DPDK/perf: host network and PID namespace, hugepages, VFIO devices, memlock, a
+   short capability list) are the sanctioned relaxations, and both must stay opt-in.
 5. **Version bump on every release**, and never stamp a version into prose by hand.
    `scripts/stamp-version.sh` rewrites every `ai-box-v<version>` in the documentation to
    the current one. If a line must name a specific older release, put `stamp:keep` in a

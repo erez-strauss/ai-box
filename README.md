@@ -252,8 +252,8 @@ infrastructure that only means anything on GitHub.
 | Path | What it is, and why it exists |
 |---|---|
 | `docker-ubuntu/Dockerfile.ai-ubuntu` | Ubuntu 26.04 LTS: GCC 15 and 16 and Clang 21 from the Ubuntu archive, the `/opt/venv` Python environment, Claude Code from the signed apt repository with a fatal GPG fingerprint check, and an unprivileged user whose UID matches yours. |
-| `docker-fedora/Dockerfile.ai-fedora44` | The same contract on Fedora 45, with whatever compilers Fedora ships. Behaviourally equivalent to the Ubuntu image by hard rule 10: same entrypoint, same user, same paths, same environment variable names. |
-| `docker-rocky/Dockerfile.ai-rocky10` | The same contract on Rocky Linux 10, for building against a RHEL-family production target. Differs in one substantive way: RHEL pins a conservative system GCC and ships newer compilers as Software Collections, so this image probes for the newest `gcc-toolset`/`llvm-toolset` available and puts it directly on `PATH` rather than requiring `scl enable`. |
+| `docker-fedora/Dockerfile.ai-fedora` | The same contract on Fedora 45, with whatever compilers Fedora ships. Behaviourally equivalent to the Ubuntu image by hard rule 10: same entrypoint, same user, same paths, same environment variable names. |
+| `docker-rocky/Dockerfile.ai-rocky` | The same contract on Rocky Linux 10, for building against a RHEL-family production target. Differs in one substantive way: RHEL pins a conservative system GCC and ships newer compilers as Software Collections, so this image probes for the newest `gcc-toolset`/`llvm-toolset` available and puts it directly on `PATH` rather than requiring `scl enable`. |
 | `docker-derive/Dockerfile.derive` | Adds agents, package updates and a matching UID to a **published** base image, without rebuilding it. Deliberately not a full image definition: no entrypoint, no user creation, no cache layout, all inherited from the base. Used by `build.sh --from-registry`. |
 
 **`shared/`: COPYed into every image, plus configuration templates**
@@ -336,7 +336,7 @@ infrastructure that only means anything on GitHub.
 | `ai-box -a pass -- claude` | API key read from `pass`, mounted as a file, never in env |
 | `ai-keys add \| list \| link \| check \| test` | manage credentials without a browser |
 | `ai-box -d` | add `SYS_PTRACE` + unconfined seccomp for gdb/valgrind |
-| `ai-box --host-net` | DPDK/perf mode: host network and PID namespace, `/dev/hugepages`, unlimited memlock, extra capabilities (weakens isolation, opt-in) |
+| `ai-box --host-net` | DPDK/perf mode: host network and PID namespace, `/dev/hugepages`, VFIO devices, unlimited memlock, extra capabilities (weakens isolation, opt-in) |
 | `ai-box -u` | persist `~/.local/{bin,share/claude}` so `claude update` survives |
 | `ai-box -N none` | no network at all (build/inspect only) |
 | `ai-box -n` | print the exact run argv and exit, without running it |

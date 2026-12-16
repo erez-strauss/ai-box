@@ -10,7 +10,9 @@ PATCH for fixes that change nothing about how you use it.
 
 - **`ai-box --host-net`**, an opt-in mode for DPDK and perf work. It adds `--network host`,
   `--pid=host`, unconfined seccomp, a `/dev/hugepages` bind mount, an unlimited memlock
-  ulimit, and the capabilities `SYS_RESOURCE`, `IPC_LOCK`, `SYS_ADMIN` and `PERFMON`.
+  ulimit, the capabilities `SYS_RESOURCE`, `IPC_LOCK`, `SYS_ADMIN`, `PERFMON`, `NET_ADMIN`
+  and `SYS_RAWIO`, and the VFIO devices for DPDK (`/dev/vfio/vfio` and every IOMMU group
+  present; `AI_BOX_VFIO_GROUPS` narrows the list, `none` turns it off).
   `--cap-drop=ALL`, `no-new-privileges` and the non-root user still apply. Without the flag
   the run argv is identical to 2.3.11. It refuses to combine with `-N`, and it is read only
   before `--`, so a command that takes a flag of the same name still receives it.
@@ -25,16 +27,22 @@ PATCH for fixes that change nothing about how you use it.
   The tag used to stay at 44 while the contents moved, which is the kind of mismatch that
   makes "it works in the Fedora box" reports impossible to interpret. The Dockerfile's
   description and base-image labels are now derived from `OS_TAG`, so the next bump is
-  one line. The file name `Dockerfile.ai-fedora44` is unchanged.
+  one line. `fedora:45` is what `fedora:latest` points to; `46` is still rawhide.
 
-  **This moves the Fedora state directory** from `ai-fedora_44/` to `ai-fedora_45/`, so
-  the first run asks you to log in again. To keep the login instead, copy it across before
-  the first run, as `docs/upgrading.md` describes:
+- **State is kept per distro, not per tag.** `~/.local/share/ai-box/ubuntu/`, `fedora/`
+  and `rocky/` replace `ai-ubuntu_26.04/`, `ai-fedora_44/` and `ai-rocky_10/`. Every tag
+  of a built-in image shares its distro's directory, so a distro upgrade (44 to 45 here)
+  or a rollback tag (`-prev`, `-cc<version>`) no longer asks for a fresh login. The first
+  run copies the newest old `claude/` directory across, once, and says so; the old
+  directories are left untouched. A full reference that is not one of the three images
+  still gets a directory named after it. `shared/compose.yaml` mounts the new paths.
 
-  ```bash
-  mkdir -p ~/.local/share/ai-box/ai-fedora_45
-  cp -a ~/.local/share/ai-box/ai-fedora_44/claude ~/.local/share/ai-box/ai-fedora_45/
-  ```
+- **Dockerfiles renamed without a version:** `Dockerfile.ai-fedora44` is now
+  `docker-fedora/Dockerfile.ai-fedora` and `Dockerfile.ai-rocky10` is
+  `docker-rocky/Dockerfile.ai-rocky`, matching `Dockerfile.ai-ubuntu`. The distro version
+  lives only in `OS_TAG`, and the description and base-image labels of both are derived
+  from it. Rocky stays on `rockylinux:10`, which already tracks the 10.x point releases
+  (10.3 at the time of writing); there is no Rocky 11.
 
 ### Fixed
 

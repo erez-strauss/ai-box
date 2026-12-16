@@ -54,18 +54,18 @@ services:
         OS_UPDATES: "1"
     volumes:
       - ${PROJECT_DIR:?set PROJECT_DIR to the one project directory to expose}:/workspace
-      - ${HOME}/.local/share/ai-box/ai-ubuntu_26.04/claude:/home/dev/.claude
+      - ${HOME}/.local/share/ai-box/ubuntu/claude:/home/dev/.claude
 
   fedora:
     <<: *common
     image: ai-fedora:45
     build:
       context: ..
-      dockerfile: docker-fedora/Dockerfile.ai-fedora44
+      dockerfile: docker-fedora/Dockerfile.ai-fedora
       args:
         UID: "${UID:-1000}"
         GID: "${GID:-1000}"
         CLAUDE_CHANNEL: stable
     volumes:
       - ${PROJECT_DIR:?set PROJECT_DIR to the one project directory to expose}:/workspace
-      - ${HOME}/.local/share/ai-box/ai-fedora_44/claude:/home/dev/.claude
+      - ${HOME}/.local/share/ai-box/fedora/claude:/home/dev/.claude

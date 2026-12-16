@@ -219,8 +219,8 @@ image_ref() {
 dockerfile_for() {
     case "$1" in
         ubuntu) printf '%s' "docker-ubuntu/Dockerfile.ai-ubuntu" ;;
-        fedora) printf '%s' "docker-fedora/Dockerfile.ai-fedora44" ;;
-        rocky)  printf '%s' "docker-rocky/Dockerfile.ai-rocky10" ;;
+        fedora) printf '%s' "docker-fedora/Dockerfile.ai-fedora" ;;
+        rocky)  printf '%s' "docker-rocky/Dockerfile.ai-rocky" ;;
         *)      die "unknown image key: $1 (expected ubuntu, fedora or rocky)" ;;
     esac
 }
@@ -238,7 +238,52 @@ dockerfile_for() {
 #
 # So the fallback is resolved per image, not per root, and it looks in both the
 # new root and the old one.
-state_dir() { printf '%s/%s' "$STATE_ROOT" "$(printf '%s' "$1" | tr ':/' '__')"; }
+#
+# Since 2.4.0 the three built-in images are keyed by distro, not by tag: any tag
+# of ai-fedora (45, 45-prev, 45-cc2.1.211, a future 46) uses $STATE_ROOT/fedora.
+# Keying by tag made every distro bump and every rollback tag a fresh login.
+# Any other reference keeps its own directory, named after the reference.
+state_dir() { printf '%s/%s' "$STATE_ROOT" "$(state_name "$1")"; }
+
+# state_name <ubuntu|fedora|rocky|image-ref> -> directory name under STATE_ROOT
+state_name() {
+    local u f r
+    u="$(_repo_of "$UBUNTU_IMAGE")" f="$(_repo_of "$FEDORA_IMAGE")" r="$(_repo_of "$ROCKY_IMAGE")"
+    case "$1" in
+        ubuntu|"$u"|"$u":*) printf 'ubuntu' ;;
+        fedora|"$f"|"$f":*) printf 'fedora' ;;
+        rocky|"$r"|"$r":*)  printf 'rocky' ;;
+        *)                  printf '%s' "$1" | tr ':/' '__' ;;
+    esac
+}
+
+# _repo_of <image-ref> -> the reference without its tag. A colon followed by a
+# slash is a registry port (reg.io:5000/x), not a tag, and stays.
+_repo_of() {
+    local ref="$1"
+    if [[ "${ref##*:}" != */* ]]; then ref="${ref%:*}"; fi
+    printf '%s' "$ref"
+}
+
+# migrate_versioned_state <state-name> -> carry a login across from the
+# per-tag directories used before 2.4.0 (ai-fedora_44, ai-fedora_45, ...).
+# Runs once: only when the distro directory has no claude/ yet. Copies the
+# newest claude/ and nothing else, and leaves the old directory where it is.
+# Must run in the parent shell, not inside $(...).
+migrate_versioned_state() {
+    local name="$1" new="$STATE_ROOT/$1" best="" d
+    case "$name" in ubuntu|fedora|rocky) ;; *) return 0 ;; esac
+    if [[ -e "$new/claude" ]]; then return 0; fi
+    for d in "$STATE_ROOT/ai-${name}_"*/claude; do
+        [[ -d "$d" ]] || continue
+        if [[ -z "$best" || "$d" -nt "$best" ]]; then best="$d"; fi
+    done
+    if [[ -z "$best" ]]; then return 0; fi
+    mkdir -p "$new"
+    cp -a "$best" "$new/"
+    log "carried the login across from $(dirname "$best") to $new
+       (state is now kept per distro, not per tag; the old directory is untouched)"
+}
 
 
 # installed_claude_version <image-ref> -> version baked into the image, or "-"

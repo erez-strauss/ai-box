@@ -231,7 +231,7 @@ that prints a credential on stdout, called again after 5 minutes or on an HTTP 4
 Put the helper in the per-image state directory, which is mounted at `~/.claude`:
 
 ```bash
-STATE=~/.local/share/ai-box/ai-ubuntu_26.04/claude
+STATE=~/.local/share/ai-box/ubuntu/claude
 cat > "$STATE/key-helper.sh" <<'EOF'
 #!/bin/sh
 # Print a credential on stdout. Nothing else: stray output becomes the key.
@@ -262,7 +262,7 @@ After a `/login`, the credential is written on Linux to `~/.claude/.credentials.
 mode 0600 - inside the container, that is the per-image state directory on your host:
 
 ```
-~/.local/share/ai-box/ai-ubuntu_26.04/claude/.credentials.json
+~/.local/share/ai-box/ubuntu/claude/.credentials.json
 ```
 
 It never touches your host `~/.claude`, so a host-side Claude Code install stays
