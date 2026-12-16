@@ -11,7 +11,7 @@ project inside the box, copy `docs/project-template.md` into that project.
 
 ## What this is
 
-`ai-box` builds three Docker images (Ubuntu 26.04 LTS, Fedora 44 and Rocky Linux 10) that contain a
+`ai-box` builds three Docker images (Ubuntu 26.04 LTS, Fedora 45 and Rocky Linux 10) that contain a
 C++ build environment plus Claude Code, and a wrapper script that runs them with exactly
 one host directory mounted. The product is a **security boundary**. Every change is
 judged first on whether it preserves that boundary, and only second on convenience.
@@ -322,7 +322,7 @@ Before reporting a change complete, all of these must hold:
 
 ## Things to ask about rather than decide alone
 
-- Changing the base image (`ubuntu:26.04`, `fedora:44`) or the default compiler.
+- Changing the base image (`ubuntu:26.04`, `fedora:45`) or the default compiler.
 - **Adding a Dockerfile for a third distribution.** Hard rule 10 says the images stay
   behaviourally equivalent, and every image added is another one that has to be built,
   isolation-checked, smoke-tested and kept equivalent on every release. Two is a

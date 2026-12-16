@@ -14,7 +14,7 @@ do not match each other and are not meant to; see decision D3a in
 | Image | Base | Toolchain | Use it for |
 |---|---|---|---|
 | `ai-ubuntu:26.04` | Ubuntu 26.04 LTS | GCC 16 as `g++`, GCC 15 alongside, newest Clang obtainable; Python 3.14 | LTS-stable builds, matching a production Ubuntu target |
-| `ai-fedora:44` (default) | Fedora 44 | newest GCC and Clang Fedora ships, currently GCC 16.1 and Clang 22; Python 3.14 | C++23/26 feature work, modules, sanitizer-heavy debugging |
+| `ai-fedora:44` (default) | Fedora 45 | newest GCC and Clang Fedora ships, currently GCC 16.1 and Clang 22; Python 3.14 | C++23/26 feature work, modules, sanitizer-heavy debugging |
 | `ai-rocky:10` | Rocky Linux 10 | newest resolvable `gcc-toolset`, put on `PATH` directly so no `scl enable` is needed; Python 3.12 | building against a RHEL/Rocky production target |
 
 `scripts/capabilities.sh` prints what each **built** image actually contains, which is the
@@ -252,7 +252,7 @@ infrastructure that only means anything on GitHub.
 | Path | What it is, and why it exists |
 |---|---|
 | `docker-ubuntu/Dockerfile.ai-ubuntu` | Ubuntu 26.04 LTS: GCC 15 and 16 and Clang 21 from the Ubuntu archive, the `/opt/venv` Python environment, Claude Code from the signed apt repository with a fatal GPG fingerprint check, and an unprivileged user whose UID matches yours. |
-| `docker-fedora/Dockerfile.ai-fedora44` | The same contract on Fedora 44, with whatever compilers Fedora ships. Behaviourally equivalent to the Ubuntu image by hard rule 10: same entrypoint, same user, same paths, same environment variable names. |
+| `docker-fedora/Dockerfile.ai-fedora44` | The same contract on Fedora 45, with whatever compilers Fedora ships. Behaviourally equivalent to the Ubuntu image by hard rule 10: same entrypoint, same user, same paths, same environment variable names. |
 | `docker-rocky/Dockerfile.ai-rocky10` | The same contract on Rocky Linux 10, for building against a RHEL-family production target. Differs in one substantive way: RHEL pins a conservative system GCC and ships newer compilers as Software Collections, so this image probes for the newest `gcc-toolset`/`llvm-toolset` available and puts it directly on `PATH` rather than requiring `scl enable`. |
 | `docker-derive/Dockerfile.derive` | Adds agents, package updates and a matching UID to a **published** base image, without rebuilding it. Deliberately not a full image definition: no entrypoint, no user creation, no cache layout, all inherited from the base. Used by `build.sh --from-registry`. |
 

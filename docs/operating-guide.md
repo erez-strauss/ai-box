@@ -312,7 +312,7 @@ Usage:
 ```bash
 cd ~/src/cppwiki
 ai-box                       # interactive shell in the Ubuntu image
-ai-box -i fedora             # Fedora 44 toolchain
+ai-box -i fedora             # Fedora 45 toolchain
 ai-box -- claude             # drop straight into the agent
 ai-box -i fedora -d          # gdb/valgrind-capable session
 ai-box -a pass -- claude     # API key from pass
@@ -621,7 +621,7 @@ unprivileged user. `python`, `pip`, `uv`, `ruff`, `mypy` and `pytest` are there
 and `pip install` works in a session without root.
 
 The reason it is a venv rather than the system interpreter is PEP 668: both
-Ubuntu 26.04 and Fedora 44 mark their system Python as externally managed, so
+Ubuntu 26.04 and Fedora 45 mark their system Python as externally managed, so
 `pip install` into it is refused. The usual workaround, `--break-system-packages`,
 does exactly what its name says and would put agent-installed packages where the
 distro's own tooling expects to be authoritative. A venv avoids the question

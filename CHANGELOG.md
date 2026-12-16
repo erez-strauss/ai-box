@@ -19,6 +19,13 @@ PATCH for fixes that change nothing about how you use it.
   and `wireshark-devel` in the Fedora image. These are image contents and are present
   whether or not `--host-net` is used.
 
+### Changed
+
+- **The Fedora image is built on Fedora 45** (`OS_TAG=45`). The file name
+  `Dockerfile.ai-fedora44` and the default image tag `ai-fedora:44` are unchanged, so the
+  per-image state directory and its stored login stay where they are. To tag it as 45,
+  use `AI_BOX_FEDORA_IMAGE=ai-fedora:45` as described in `docs/upgrading.md`.
+
 ## 2.3.11 - 2026-08-29
 
 ### Fixed
