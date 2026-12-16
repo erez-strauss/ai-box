@@ -307,6 +307,7 @@ infrastructure that only means anything on GitHub.
 | `docs/design-decisions.md` | Why the design is what it is, and what is still open. |
 | `docs/ai-box-project-roadmap.md` | Proposed next steps, a strategic comparison with similar projects, candidate tooling, and the MCP question. Proposals, not a plan of record; settled decisions live in `docs/design-decisions.md`. |
 | `docs/ide-clion.md` | Editing, building and debugging inside these images from CLion. Covers the Docker toolchain setup per image, the Container Settings a debugger needs, and the cache trap that comes from CLion mounting the project somewhere other than `/workspace`. |
+| `docs/flags-for-dpdk.txt` | Reference `docker run` flags for a standalone DPDK application (hugepages, VFIO devices, `IPC_LOCK`/`NET_ADMIN`/`SYS_RAWIO`, unlimited memlock). The source of what `ai-box --host-net` grants; inside ai-box use `AI_BOX_VFIO_GROUPS="29" ai-box --host-net` rather than these flags. |
 | `docs/project-template.md` | A `CLAUDE.md` to copy into a project opened in the box. Covers the four things agents reliably try and cannot do here: `sudo`, installing system packages, `pip install` into the system Python, and building in the source tree. |
 
 **`.github/`: repository infrastructure. Not shipped in the release tarball.**

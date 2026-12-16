@@ -1,0 +1,12 @@
+
+
+docker run -d \
+  --name dpdk-test-app \
+  -v /dev/hugepages:/dev/hugepages \
+  --device=/dev/vfio/vfio \
+  --device=/dev/vfio/29 \
+  --cap-add=IPC_LOCK \
+  --cap-add=NET_ADMIN \
+  --cap-add=SYS_RAWIO \
+  --ulimit memlock=-1:-1 \
+  my-dpdk-app-image
