@@ -36,6 +36,10 @@ set -u
             lcov) ver="$("$t" --version 2>&1 | grep -m1 -iE 'version [0-9]' || echo unknown)" ;;
             # lua takes -v and rejects --version.
             lua) ver="$("$t" -v 2>&1 | head -1)" ;;
+            # tshark warns on stderr when run as root, which every RUN is, and
+            # that warning was the line the report captured. The version is on
+            # stdout.
+            tshark) ver="$("$t" --version 2>/dev/null | head -1)" ;;
             *)   ver="$("$t" --version 2>&1 | head -1)" ;;
         esac
         ver="$(printf '%s' "$ver" | sed 's/^[[:space:]]*//')"

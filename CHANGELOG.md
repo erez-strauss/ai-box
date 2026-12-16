@@ -4,6 +4,19 @@ All notable changes to ai-box. Versions follow semantic versioning:
 MAJOR for a change that breaks an existing workflow, MINOR for new capability,
 PATCH for fixes that change nothing about how you use it.
 
+## 2.4.2 - 2026-12-16
+
+### Fixed
+
+- **`tshark` in the toolchain report showed `Running as user "root" and group "root".
+  This could be dangerous.`** instead of its version. The report runs as root during the
+  build, and tshark prints that warning on stderr before its banner; the report merged
+  stderr in and kept the first line. It now reads stdout only for tshark. 2.4.1's claim
+  that tshark is reported was true only of the line's presence, not its content.
+
+  2.4.1 was otherwise confirmed on a host: `ai-fedora:45` rebuilt, `verify-isolation.sh`
+  and `smoke-test.sh` passed, and the static-library, `lua` and `gh` lines were correct.
+
 ## 2.4.1 - 2026-12-16
 
 ### Fixed
