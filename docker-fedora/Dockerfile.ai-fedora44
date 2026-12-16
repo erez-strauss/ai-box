@@ -82,7 +82,10 @@ RUN set -eux; \
         procps-ng psmisc util-linux hostname iputils time \
         jq tree less nano vim-minimal bash-completion \
         ca-certificates curl wget gnupg2 \
-        openssl-devel zlib-devel libcurl-devel libuuid-devel; \
+        openssl-devel zlib-devel libcurl-devel libuuid-devel \
+        lua \
+        gh \
+        wireshark-cli wireshark wireshark-devel ; \
     dnf clean all; \
     rm -rf /var/cache/dnf
 

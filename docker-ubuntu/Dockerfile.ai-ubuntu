@@ -126,6 +126,7 @@ RUN set -eux; \
         pkg-config file less nano vim-tiny tree jq bash-completion \
         xz-utils zip unzip tar bzip2 procps psmisc time iputils-ping \
         libssl-dev zlib1g-dev libcurl4-openssl-dev uuid-dev \
+        gh \
         locales tzdata; \
     rm -rf /var/lib/apt/lists/*
 
