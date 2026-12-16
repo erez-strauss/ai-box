@@ -85,6 +85,7 @@ RUN set -eux; \
         openssl-devel zlib-devel libcurl-devel libuuid-devel \
         lua \
         gh \
+        liburing-devel rdma-core-devel dpdk-devel \
         wireshark-cli wireshark wireshark-devel ; \
     dnf clean all; \
     rm -rf /var/cache/dnf
