@@ -4,6 +4,27 @@ All notable changes to ai-box. Versions follow semantic versioning:
 MAJOR for a change that breaks an existing workflow, MINOR for new capability,
 PATCH for fixes that change nothing about how you use it.
 
+## 2.4.1 - 2026-12-16
+
+### Fixed
+
+- **The toolchain report named the 32-bit static libraries on Fedora.**
+  `/etc/toolchain-versions` listed `static:libstdc++` and `static:libgcc` under
+  `.../gcc/x86_64-redhat-linux/16/32/`, because it took the first match of a file-system
+  search and the multilib copy sorts first. It now asks the compiler
+  (`g++ -print-file-name=`), which answers with the library a 64-bit link actually uses.
+  Linking was never affected; the smoke test's static-link checks passed throughout.
+
+- **`lua` showed "unrecognized option '--version'"** in the report and in the
+  `--lang` summary. Lua takes `-v`.
+
+- **`gh` and `tshark` are reported**, so the tools added in 2.4.0 show their versions
+  alongside the rest.
+
+Found on the first host build of 2.4.0, where `verify-isolation.sh` and `smoke-test.sh`
+both passed for `ai-fedora:45` and the per-tag login was carried into `fedora/` as
+intended.
+
 ## 2.4.0 - 2026-12-16
 
 ### Added

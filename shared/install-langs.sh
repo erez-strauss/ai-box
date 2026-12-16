@@ -121,5 +121,7 @@ done
 # silent no-op otherwise, which is the failure mode hard rule 9 keeps producing.
 echo "--- language toolchains present ---"
 for t in rustc cargo go javac mvn node ruby lua; do
-    if have "$t"; then printf '%-8s %s\n' "$t" "$("$t" --version 2>&1 | head -1)"; fi
+    # lua takes -v and rejects --version.
+    if [[ "$t" == lua ]]; then flag=-v; else flag=--version; fi
+    if have "$t"; then printf '%-8s %s\n' "$t" "$("$t" "$flag" 2>&1 | head -1)"; fi
 done

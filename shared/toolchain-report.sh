@@ -19,6 +19,7 @@ set -u
              lcov gcovr doxygen dot \
              readelf objdump nm addr2line strings size patchelf shellcheck \
              rustc cargo go javac mvn ruby lua \
+             gh tshark \
              node claude codex gemini grok; do
         command -v "$t" >/dev/null 2>&1 || continue
         # Not every tool speaks --version. graphviz's dot wants -V and prints an
@@ -33,6 +34,8 @@ set -u
             clang-tidy) ver="$("$t" --version 2>&1 | grep -m1 -iE 'version [0-9]' || "$t" --version 2>&1 | sed -n 2p)" ;;
             # lcov can emit a perl warning before its banner.
             lcov) ver="$("$t" --version 2>&1 | grep -m1 -iE 'version [0-9]' || echo unknown)" ;;
+            # lua takes -v and rejects --version.
+            lua) ver="$("$t" -v 2>&1 | head -1)" ;;
             *)   ver="$("$t" --version 2>&1 | head -1)" ;;
         esac
         ver="$(printf '%s' "$ver" | sed 's/^[[:space:]]*//')"
@@ -40,10 +43,15 @@ set -u
     done
     # Static runtime archives, reported by presence rather than version: their
     # absence is what turns a -static build into "cannot find -lc", and they come
-    # from separate packages on rpm distributions.
+    # from separate packages on rpm distributions. The compiler is asked rather
+    # than the tree searched: a search found Fedora's 32-bit multilib copy
+    # (.../gcc/x86_64-redhat-linux/16/32/libstdc++.a) before the 64-bit one.
+    # -print-file-name echoes the bare name back when it finds nothing.
     for a in libc.a libm.a libstdc++.a libgcc.a; do
-        p="$(find /usr/lib /usr/lib64 /usr/lib/gcc -name "$a" -print -quit 2>/dev/null || true)"
-        [ -n "$p" ] && printf '%-10s %s\n' "static:${a%.a}" "$p"
+        p="$(g++ -print-file-name="$a" 2>/dev/null || true)"
+        case "$p" in
+            /*) [ -e "$p" ] && printf '%-10s %s\n' "static:${a%.a}" "$(readlink -f "$p")" ;;
+        esac
     done
     command -v musl-gcc >/dev/null 2>&1 && printf '%-10s %s\n' musl-gcc "$(musl-gcc --version 2>&1 | head -1)"
 } > /etc/toolchain-versions
