@@ -44,7 +44,7 @@ _load_config() {
 _load_config
 
 UBUNTU_IMAGE="${AI_BOX_UBUNTU_IMAGE:-ai-ubuntu:26.04}"
-FEDORA_IMAGE="${AI_BOX_FEDORA_IMAGE:-ai-fedora:44}"
+FEDORA_IMAGE="${AI_BOX_FEDORA_IMAGE:-ai-fedora:45}"
 ROCKY_IMAGE="${AI_BOX_ROCKY_IMAGE:-ai-rocky:10}"
 
 # Which image `ai-box` uses when -i is not given. Fedora by default since

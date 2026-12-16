@@ -1,6 +1,6 @@
 # Using CLion with the ai-box images
 
-**Applies to:** ai-box v2.0.10 · `ai-ubuntu:26.04`, `ai-fedora:44`, `ai-rocky:10`
+**Applies to:** ai-box v2.0.10 · `ai-ubuntu:26.04`, `ai-fedora:45`, `ai-rocky:10`
 
 This describes editing, building, running and debugging a project inside one of these
 images from CLion, and it is honest about the one place where CLion's model and this
@@ -54,7 +54,7 @@ reachable from the IDE, and CLion's Docker connection must be configured under
 
 **Settings | Build, Execution, Deployment | Toolchains**, `+` → **Docker**.
 
-1. **Image**: `ai-fedora:44` (or `ai-ubuntu:26.04`, `ai-rocky:10`).
+1. **Image**: `ai-fedora:45` (or `ai-ubuntu:26.04`, `ai-rocky:10`).
 2. Let CLion detect CMake, make, the compilers and the debugger. The images put
    everything on `PATH` through the image's own `ENV`, which CLion inherits, so detection
    normally just works.
@@ -229,7 +229,7 @@ configuration committed to the repository rather than living in your IDE setting
 ```json
 {
   "name": "ai-box fedora",
-  "image": "ai-fedora:44",
+  "image": "ai-fedora:45",
   "workspaceFolder": "/workspace",
   "runArgs": [
     "--cap-drop=ALL",

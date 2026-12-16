@@ -14,7 +14,7 @@ do not match each other and are not meant to; see decision D3a in
 | Image | Base | Toolchain | Use it for |
 |---|---|---|---|
 | `ai-ubuntu:26.04` | Ubuntu 26.04 LTS | GCC 16 as `g++`, GCC 15 alongside, newest Clang obtainable; Python 3.14 | LTS-stable builds, matching a production Ubuntu target |
-| `ai-fedora:44` (default) | Fedora 45 | newest GCC and Clang Fedora ships, currently GCC 16.1 and Clang 22; Python 3.14 | C++23/26 feature work, modules, sanitizer-heavy debugging |
+| `ai-fedora:45` (default) | Fedora 45 | newest GCC and Clang Fedora ships, currently GCC 16.1 and Clang 22; Python 3.14 | C++23/26 feature work, modules, sanitizer-heavy debugging |
 | `ai-rocky:10` | Rocky Linux 10 | newest resolvable `gcc-toolset`, put on `PATH` directly so no `scl enable` is needed; Python 3.12 | building against a RHEL/Rocky production target |
 
 `scripts/capabilities.sh` prints what each **built** image actually contains, which is the

@@ -149,7 +149,7 @@ cat <<'EOF'
 
 Rollback if the new version misbehaves:
     "$ENGINE" tag ai-ubuntu:26.04-prev ai-ubuntu:26.04
-    "$ENGINE" tag ai-fedora:44-prev    ai-fedora:44
+    "$ENGINE" tag ai-fedora:45-prev    ai-fedora:45
 
 Your credentials, sessions and ccache are on the host (~/.local/share/ai-box
 and ~/.aikeys) and were not touched by this upgrade.

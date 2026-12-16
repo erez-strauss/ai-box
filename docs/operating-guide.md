@@ -185,7 +185,7 @@ docker build -f docker-ubuntu/Dockerfile.ai-ubuntu \
 docker build -f docker-fedora/Dockerfile.ai-fedora44 \
   --build-arg UID="$(id -u)" --build-arg GID="$(id -g)" \
   --build-arg CLAUDE_CHANNEL=stable \
-  -t ai-fedora:44 .
+  -t ai-fedora:45 .
 ```
 
 `UID`/`GID` matter: they make files the agent creates in the bind mount owned by you
@@ -216,7 +216,7 @@ agent-pinned tag (`ai-ubuntu:26.04-cc2.1.211`), and the package-pinned tag
 (`ai-ubuntu:26.04-pkg1.6.1`). Verify:
 
 ```bash
-docker run --rm ai-fedora:44 cat /etc/toolchain-versions
+docker run --rm ai-fedora:45 cat /etc/toolchain-versions
 scripts/verify-isolation.sh ubuntu
 scripts/verify-isolation.sh fedora
 ```
@@ -414,7 +414,7 @@ a named volume mounted at `/opt/toolchains`, which is already on `PATH` in all t
 
 ```bash
 docker volume create ai-toolchains
-docker run --rm -it -v ai-toolchains:/opt/toolchains ai-fedora:44 bash
+docker run --rm -it -v ai-toolchains:/opt/toolchains ai-fedora:45 bash
 # build/install into /opt/toolchains/gcc-trunk, then symlink into /opt/toolchains/bin
 ```
 
@@ -828,7 +828,7 @@ requires be made deliberately rather than by copying a README.
 | dnf: `No match for argument: <pkg>` and `Failed to resolve the transaction` | A package name changed or was retired between Fedora releases. The accompanying `already installed` lines are informational noise, not the cause - look for the `No match` line. Convenience packages live in the optional group and are skipped automatically; if a *required* one breaks, correct the name in the Dockerfile. |
 | `runs on the host, not inside the box` | You are running a host-side command from inside a container. Run it from the host checkout. Building or starting containers from inside would need the engine socket, which this project never mounts. |
 | `container engine (docker) is ... not running` | `sudo systemctl start docker`. The message distinguishes a missing binary, a stopped daemon and a socket you cannot reach, because the fixes differ. |
-| Told to try Podman, but then "image not built" | Podman keeps images in its own store, so an image built with Docker is invisible to it. Either rebuild with `AI_BOX_ENGINE=podman`, or copy them across while the Docker daemon is reachable: `podman pull docker-daemon:ai-fedora:44`. |
+| Told to try Podman, but then "image not built" | Podman keeps images in its own store, so an image built with Docker is invisible to it. Either rebuild with `AI_BOX_ENGINE=podman`, or copy them across while the Docker daemon is reachable: `podman pull docker-daemon:ai-fedora:45`. |
 | A build flag seems to do nothing | `-g/--gcc`, `-L`, `-l` apply to the Ubuntu image only; the Fedora image uses whatever compilers Fedora ships. `build.sh` warns when you pass them with `fedora`. |
 | `claude: command not found` | Package install failed at build time - usually a network block on `downloads.claude.ai`. Rebuild with `--progress=plain --no-cache` and read the log. |
 | Login opens no browser | Expected. Claude Code prints a URL; open it on the host, paste the code back. |

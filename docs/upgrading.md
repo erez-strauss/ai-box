@@ -34,7 +34,7 @@ Typical `check-updates.sh` output:
 ```
 IMAGE                    INSTALLED          CANDIDATE          STATUS
 ai-ubuntu:26.04      2.1.211            2.1.238-1          UPGRADE AVAILABLE
-ai-fedora:44         2.1.211            2.1.238            UPGRADE AVAILABLE
+ai-fedora:45         2.1.211            2.1.238            UPGRADE AVAILABLE
 
 Upstream latest release (npm dist-tag, for reference): 2.1.240
 ```
@@ -115,7 +115,7 @@ Set it once per environment and stay consistent - mixing channels across images 
 
 ```bash
 docker tag ai-ubuntu:26.04-prev ai-ubuntu:26.04
-docker tag ai-fedora:44-prev    ai-fedora:44
+docker tag ai-fedora:45-prev    ai-fedora:45
 ```
 
 Or go further back - every upgrade leaves a `…-cc<version>` tag behind:
@@ -198,8 +198,8 @@ docker build -f docker-ubuntu/Dockerfile.ai-ubuntu \
   --build-arg UID=$(id -u) --build-arg GID=$(id -g) \
   -t ai-ubuntu:28.04 .
 
-# next Fedora: edit docker-fedora/Dockerfile.ai-fedora44 (FROM fedora:45)
-AI_BOX_FEDORA_IMAGE=ai-fedora:45 scripts/build.sh fedora
+# next Fedora: set OS_TAG in docker-fedora/Dockerfile.ai-fedora44 (ARG OS_TAG=46)
+AI_BOX_FEDORA_IMAGE=ai-fedora:46 scripts/build.sh fedora
 ```
 
 Keep the old image around until the new one has built your project cleanly.

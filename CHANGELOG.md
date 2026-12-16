@@ -21,10 +21,26 @@ PATCH for fixes that change nothing about how you use it.
 
 ### Changed
 
-- **The Fedora image is built on Fedora 45** (`OS_TAG=45`). The file name
-  `Dockerfile.ai-fedora44` and the default image tag `ai-fedora:44` are unchanged, so the
-  per-image state directory and its stored login stay where they are. To tag it as 45,
-  use `AI_BOX_FEDORA_IMAGE=ai-fedora:45` as described in `docs/upgrading.md`.
+- **The Fedora image is built on Fedora 45, and its default tag is now `ai-fedora:45`.**
+  The tag used to stay at 44 while the contents moved, which is the kind of mismatch that
+  makes "it works in the Fedora box" reports impossible to interpret. The Dockerfile's
+  description and base-image labels are now derived from `OS_TAG`, so the next bump is
+  one line. The file name `Dockerfile.ai-fedora44` is unchanged.
+
+  **This moves the Fedora state directory** from `ai-fedora_44/` to `ai-fedora_45/`, so
+  the first run asks you to log in again. To keep the login instead, copy it across before
+  the first run, as `docs/upgrading.md` describes:
+
+  ```bash
+  mkdir -p ~/.local/share/ai-box/ai-fedora_45
+  cp -a ~/.local/share/ai-box/ai-fedora_44/claude ~/.local/share/ai-box/ai-fedora_45/
+  ```
+
+### Fixed
+
+- The Rocky image was labelled `org.opencontainers.image.title="ai-fedora44"`, a leftover
+  from scaffolding it from the Fedora Dockerfile. It is now `ai-rocky`, and the Fedora
+  title is the unversioned `ai-fedora`, matching `ai-ubuntu`.
 
 ## 2.3.11 - 2026-08-29
 

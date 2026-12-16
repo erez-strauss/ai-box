@@ -435,7 +435,7 @@ VOLUME /home/${USERNAME}/.claude
 ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]
 CMD ["/bin/bash", "-l"]
 
-LABEL org.opencontainers.image.title="ai-fedora44" \
+LABEL org.opencontainers.image.title="ai-rocky" \
       org.opencontainers.image.description="Rocky Linux 10 dev toolchain + Claude Code, unprivileged, no host access" \
       org.opencontainers.image.base.name="docker.io/rockylinux/rockylinux:10"
 

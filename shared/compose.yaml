@@ -58,7 +58,7 @@ services:
 
   fedora:
     <<: *common
-    image: ai-fedora:44
+    image: ai-fedora:45
     build:
       context: ..
       dockerfile: docker-fedora/Dockerfile.ai-fedora44

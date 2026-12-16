@@ -18,7 +18,7 @@
 #   cd <package root>
 #   docker build -f docker-fedora/Dockerfile.ai-fedora44 \
 #       --build-arg UID=$(id -u) --build-arg GID=$(id -g) \
-#       -t ai-fedora:44 .
+#       -t ai-fedora:45 .
 #   or simply: scripts/build.sh fedora
 # ============================================================================
 
@@ -368,9 +368,9 @@ VOLUME /home/${USERNAME}/.claude
 ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]
 CMD ["/bin/bash", "-l"]
 
-LABEL org.opencontainers.image.title="ai-fedora44" \
-      org.opencontainers.image.description="Fedora 45 dev toolchain + Claude Code, unprivileged, no host access" \
-      org.opencontainers.image.base.name="docker.io/library/fedora:45"
+LABEL org.opencontainers.image.title="ai-fedora" \
+      org.opencontainers.image.description="Fedora ${OS_TAG} dev toolchain + Claude Code, unprivileged, no host access" \
+      org.opencontainers.image.base.name="docker.io/library/fedora:${OS_TAG}"
 
 # image.source is what links a published package to its repository on GHCR:
 # without it the package page has no README, licence or provenance.
