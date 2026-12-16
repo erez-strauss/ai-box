@@ -48,7 +48,7 @@ usage: ai-box [-i ubuntu|fedora|rocky|REF] [-p DIR] [-a MODE] [-k PROFILE|PATH]
   -d  debug mode: add SYS_PTRACE + unconfined seccomp for gdb/valgrind
   --host-net  host-level mode for DPDK/perf work: host network and PID
       namespace, /dev/hugepages, unlimited memlock, unconfined seccomp, the
-      VFIO devices (AI_BOX_VFIO_GROUPS narrows them), and SYS_RESOURCE,
+      VFIO groups named in AI_BOX_VFIO_GROUPS (none by default), and SYS_RESOURCE,
       IPC_LOCK, SYS_ADMIN, PERFMON, NET_ADMIN, SYS_RAWIO. Weakens the sandbox
       substantially; opt-in only, never combine with -N.
   -u  self-update mode: persist ~/.local/{bin,share/claude} so `claude update`
@@ -317,28 +317,23 @@ if (( HOST_NET )); then
         --cap-add=SYS_RAWIO
         --ulimit memlock=-1:-1
     )
-    # VFIO for DPDK: the container device plus the IOMMU groups bound to vfio.
-    # Every group present by default; AI_BOX_VFIO_GROUPS="29 30" narrows it and
-    # "none" turns it off. Device nodes keep their host owner, so the host must
-    # already let this user open them (the usual non-root DPDK setup).
-    _vfio_groups="${AI_BOX_VFIO_GROUPS:-}"
-    if [[ "$_vfio_groups" != none && -e /dev/vfio/vfio ]]; then
-        RUN_ARGS+=( --device /dev/vfio/vfio )
-        if [[ -z "$_vfio_groups" ]]; then
-            for _g in /dev/vfio/*; do
-                if [[ "$_g" != /dev/vfio/vfio && -e "$_g" ]]; then
-                    _vfio_groups+=" ${_g##*/}"
-                fi
-            done
+    # VFIO for DPDK: only the IOMMU groups named in AI_BOX_VFIO_GROUPS ("29 30"),
+    # plus the /dev/vfio/vfio container device they need. Unset, empty or "none"
+    # exposes no device at all: a group is a whole PCI device handed to the
+    # agent, so it is never chosen implicitly. Device nodes keep their host
+    # owner, so the host must already let this user open them.
+    _vfio_groups="${AI_BOX_VFIO_GROUPS:-none}"
+    if [[ "$_vfio_groups" != none && -n "${_vfio_groups// /}" ]]; then
+        if [[ ! -e /dev/vfio/vfio ]]; then
+            die "AI_BOX_VFIO_GROUPS is set but /dev/vfio/vfio does not exist; is vfio-pci loaded?"
         fi
+        RUN_ARGS+=( --device /dev/vfio/vfio )
         for _g in $_vfio_groups; do
             if [[ ! "$_g" =~ ^(noiommu-)?[0-9]+$ || ! -e "/dev/vfio/$_g" ]]; then
                 die "AI_BOX_VFIO_GROUPS: no such VFIO group: $_g (see ls /dev/vfio)"
             fi
             RUN_ARGS+=( --device "/dev/vfio/$_g" )
         done
-    elif [[ -n "$_vfio_groups" && "$_vfio_groups" != none ]]; then
-        die "AI_BOX_VFIO_GROUPS is set but /dev/vfio/vfio does not exist; is vfio-pci loaded?"
     fi
     unset _vfio_groups _g
 fi

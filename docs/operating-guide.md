@@ -435,15 +435,17 @@ package rather than in `linux-tools-common`.
 It adds `--network host`, `--pid=host`, `--security-opt seccomp=unconfined`, a bind
 mount of `/dev/hugepages`, `--ulimit memlock=-1:-1`, the capabilities
 `SYS_RESOURCE`, `IPC_LOCK`, `SYS_ADMIN`, `PERFMON`, `NET_ADMIN` and `SYS_RAWIO`, and the
-VFIO devices: `/dev/vfio/vfio` plus every IOMMU group present under `/dev/vfio`. `--cap-drop=ALL`,
+VFIO groups you name in `AI_BOX_VFIO_GROUPS`, if any. `--cap-drop=ALL`,
 `no-new-privileges` and the non-root `--user` still apply. This gives the container the
 host's network stack and a view of every host process, and `SYS_ADMIN` is a broad
 capability, so treat a `--host-net` session as running with far weaker isolation than
 the default. It cannot be combined with `-N`, and it is honoured only before `--`, so
 `ai-box -- app --host-net` passes the flag to `app`.
 
-Narrow the VFIO groups to the NIC a session needs with `AI_BOX_VFIO_GROUPS="29"`, or turn
-them off with `AI_BOX_VFIO_GROUPS=none`. A named group that does not exist is an error,
+No VFIO device is exposed unless you name its IOMMU group:
+`AI_BOX_VFIO_GROUPS="29" ai-box --host-net` passes `/dev/vfio/29` and the
+`/dev/vfio/vfio` container device it needs. A group hands a whole PCI device to the
+agent, so it is never picked implicitly. A named group that does not exist is an error,
 not a silent omission. The device nodes keep their host owner, and the container runs as
 you with no `DAC_OVERRIDE`, so the host has to let your user open them first, as for any
 non-root DPDK application (for example `sudo chown "$USER" /dev/vfio/29`).

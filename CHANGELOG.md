@@ -11,8 +11,9 @@ PATCH for fixes that change nothing about how you use it.
 - **`ai-box --host-net`**, an opt-in mode for DPDK and perf work. It adds `--network host`,
   `--pid=host`, unconfined seccomp, a `/dev/hugepages` bind mount, an unlimited memlock
   ulimit, the capabilities `SYS_RESOURCE`, `IPC_LOCK`, `SYS_ADMIN`, `PERFMON`, `NET_ADMIN`
-  and `SYS_RAWIO`, and the VFIO devices for DPDK (`/dev/vfio/vfio` and every IOMMU group
-  present; `AI_BOX_VFIO_GROUPS` narrows the list, `none` turns it off).
+  and `SYS_RAWIO`. VFIO devices for DPDK are passed only for the IOMMU groups named in
+  `AI_BOX_VFIO_GROUPS` (for example `"29"`), together with `/dev/vfio/vfio`; by default
+  no device is exposed.
   `--cap-drop=ALL`, `no-new-privileges` and the non-root user still apply. Without the flag
   the run argv is identical to 2.3.11. It refuses to combine with `-N`, and it is read only
   before `--`, so a command that takes a flag of the same name still receives it.

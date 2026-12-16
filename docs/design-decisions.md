@@ -215,9 +215,10 @@ and capabilities the default path drops. These are granted only with `--host-net
 default argv is byte-identical to 2.3.11, so `verify-isolation.sh` asserts against an
 unchanged command. `--cap-drop=ALL`, `no-new-privileges` and the non-root user stay even in
 this mode, and the extra flags are listed in one block in `scripts/ai-box`. It also passes
-the VFIO container device and the IOMMU groups the host has bound to vfio, and adds
+the VFIO devices of explicitly named IOMMU groups, and adds
 `NET_ADMIN` and `SYS_RAWIO`, so a DPDK application can drive a NIC from inside the box.
-`AI_BOX_VFIO_GROUPS` narrows the groups to the ones a session actually needs.
+VFIO groups are exposed only when named in `AI_BOX_VFIO_GROUPS`; the default is none,
+because a group is a whole PCI device and handing one to the agent must be explicit.
 
 ### D13. Versions live in tags and `OS_TAG`, never in names that hold state
 
