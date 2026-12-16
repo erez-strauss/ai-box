@@ -208,7 +208,15 @@ as not planned. `--lang node` makes it available on request, which is a narrowin
 non-goal rather than a reversal: still not present by default, still not installed for the
 agents' sake, but no longer refused when a user asks for it.
 
-## Open work
+### D12. `--host-net` is an opt-in relaxation, like `-d`
+
+DPDK and perf work need hugepages, locked memory, the host's network and PID namespaces,
+and capabilities the default path drops. These are granted only with `--host-net`; the
+default argv is byte-identical to 2.3.11, so `verify-isolation.sh` asserts against an
+unchanged command. `--cap-drop=ALL`, `no-new-privileges` and the non-root user stay even in
+this mode, and the extra flags are listed in one block in `scripts/ai-box`. VFIO device
+passthrough is deliberately not part of it; adding a device is a separate decision.
+
 
 Roughly in the order it should be done.
 

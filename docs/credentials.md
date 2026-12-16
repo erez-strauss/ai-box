@@ -1,6 +1,6 @@
 # API keys without a browser
 
-**Applies to:** ai-box v2.3.11
+**Applies to:** ai-box v2.4.0
 
 **Companions:** `docs/operating-guide.md` §4 (the older, briefer treatment),
 `docs/upgrading.md`

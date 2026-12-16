@@ -19,6 +19,7 @@ PROJECT_DIR="$PWD"
 AUTH_MODE="${AI_BOX_AUTH:-auto}"        # auto | keyfile | login | envfile | pass | none
 KEY_PROFILE=""
 DEBUG_CAPS=0
+HOST_NET=0
 DRY_RUN=0
 SELF_UPDATE="${AI_BOX_SELF_UPDATE:-0}"  # 1 = persist a user-space native install
 NETWORK=""
@@ -30,7 +31,7 @@ PASS_KIND="${AI_BOX_PASS_KIND:-}"       # api | oauth | bearer; empty = detect
 usage() {
     cat <<'USAGE'
 usage: ai-box [-i ubuntu|fedora|rocky|REF] [-p DIR] [-a MODE] [-k PROFILE|PATH]
-                  [-N NETWORK] [-d] [-u] [-n] [-- CMD ...]
+                  [-N NETWORK] [-d] [-u] [-n] [--host-net] [-- CMD ...]
   -i  image: ubuntu|fedora|rocky|REF
                                (default: fedora; set AI_BOX_DEFAULT_IMAGE,
                                 or DEFAULT_IMAGE= in ~/.config/ai-box/config)
@@ -45,6 +46,10 @@ usage: ai-box [-i ubuntu|fedora|rocky|REF] [-p DIR] [-a MODE] [-k PROFILE|PATH]
         none    no credential at all (build/inspect only)
   -N  container network        (e.g. none, or an allowlisted proxy network)
   -d  debug mode: add SYS_PTRACE + unconfined seccomp for gdb/valgrind
+  --host-net  host-level mode for DPDK/perf work: host network and PID
+      namespace, /dev/hugepages, unlimited memlock, unconfined seccomp, and
+      SYS_RESOURCE, IPC_LOCK, SYS_ADMIN, PERFMON. Weakens the sandbox
+      substantially; opt-in only, never combine with -N.
   -u  self-update mode: persist ~/.local/{bin,share/claude} so `claude update`
       survives container restarts without an image rebuild
   -n  dry run: print the exact engine argv, one word per line, and exit. This is
@@ -79,17 +84,23 @@ USAGE
 
 # Long options first: getopts handles single characters only, and --version and
 # --help are the two a user is most likely to type in full.
+# --host-net is honoured only before `--`, so a command that takes a flag of
+# the same name still receives it.
 _argv=()
+_cmd=0
 for _a in "$@"; do
     case "$_a" in
         --version) print_version "$0"; exit 0 ;;
         --help)    usage; exit 0 ;;
         --verbose) _argv+=(-v) ;;
+        --host-net)
+            if (( _cmd )); then _argv+=("$_a"); else HOST_NET=1; fi ;;
+        --)        _cmd=1; _argv+=("$_a") ;;
         *)         _argv+=("$_a") ;;
     esac
 done
 set -- "${_argv[@]+"${_argv[@]}"}"
-unset _argv _a
+unset _argv _a _cmd
 
 while getopts ":i:p:a:k:N:dunvVh" opt; do
     case "$opt" in
@@ -281,6 +292,27 @@ if [[ -n "$NETWORK" ]]; then
 fi
 if (( DEBUG_CAPS )); then
     RUN_ARGS+=( --cap-add=SYS_PTRACE --security-opt seccomp=unconfined )
+fi
+# --host-net: the second sanctioned relaxation after -d, for DPDK and perf work
+# that needs hugepages, locked memory and the host's network and PID namespaces.
+# Strictly opt-in: the default run path stays exactly as verify-isolation.sh
+# expects. --cap-drop=ALL, no-new-privileges and the non-root --user still apply;
+# only the listed capabilities come back.
+if (( HOST_NET )); then
+    if [[ -n "$NETWORK" ]]; then
+        die "--host-net and -N are mutually exclusive (--host-net already sets --network host)"
+    fi
+    RUN_ARGS+=(
+        --network host
+        --pid=host
+        --security-opt seccomp=unconfined
+        --volume /dev/hugepages:/dev/hugepages
+        --cap-add=SYS_RESOURCE
+        --cap-add=IPC_LOCK
+        --cap-add=SYS_ADMIN
+        --cap-add=PERFMON
+        --ulimit memlock=-1:-1
+    )
 fi
 
 if (( SELF_UPDATE )); then

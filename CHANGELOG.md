@@ -4,6 +4,21 @@ All notable changes to ai-box. Versions follow semantic versioning:
 MAJOR for a change that breaks an existing workflow, MINOR for new capability,
 PATCH for fixes that change nothing about how you use it.
 
+## 2.4.0 - 2026-12-16
+
+### Added
+
+- **`ai-box --host-net`**, an opt-in mode for DPDK and perf work. It adds `--network host`,
+  `--pid=host`, unconfined seccomp, a `/dev/hugepages` bind mount, an unlimited memlock
+  ulimit, and the capabilities `SYS_RESOURCE`, `IPC_LOCK`, `SYS_ADMIN` and `PERFMON`.
+  `--cap-drop=ALL`, `no-new-privileges` and the non-root user still apply. Without the flag
+  the run argv is identical to 2.3.11. It refuses to combine with `-N`, and it is read only
+  before `--`, so a command that takes a flag of the same name still receives it.
+
+- **Images:** `gh` in the Ubuntu and Fedora images; `lua`, `wireshark`, `wireshark-cli`
+  and `wireshark-devel` in the Fedora image. These are image contents and are present
+  whether or not `--host-net` is used.
+
 ## 2.3.11 - 2026-08-29
 
 ### Fixed
